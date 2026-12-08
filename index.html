@@ -1211,11 +1211,33 @@ const _OVRD_KEY='portal_vaga_overrides';
 function _getVagaOv(){try{return JSON.parse(localStorage.getItem(_OVRD_KEY)||'{}')}catch(e){return {}}}
 function _setVagaOv(id,n,c){const o=_getVagaOv();o[id]={n,c};try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
 function _clrVagaOv(id){const o=_getVagaOv();delete o[id];try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
+function _listenVagaOv(){
+  if(!DB)return;
+  DB.collection('org_config').doc('vaga_overrides').onSnapshot(snap=>{
+    const data=snap.exists?(snap.data().overrides||{}):{};
+    try{localStorage.setItem(_OVRD_KEY,JSON.stringify(data));}catch(e){}
+    _renderOrgTree();
+  },err=>console.warn('org_config listen:',err));
+}
+function _setVagaOvSync(id,n,c){
+  _setVagaOv(id,n,c);
+  if(!DB)return;
+  DB.collection('org_config').doc('vaga_overrides')
+    .set({overrides:{[id]:{n,c}}},{merge:true})
+    .catch(e=>console.warn('setVagaOv sync:',e));
+}
+function _clrVagaOvSync(id){
+  _clrVagaOv(id);
+  if(!DB)return;
+  DB.collection('org_config').doc('vaga_overrides')
+    .update({[`overrides.${id}`]:firebase.firestore.FieldValue.delete()})
+    .catch(e=>console.warn('clrVagaOv sync:',e));
+}
 let _demitPending=null;
 function _showDemit(id,n,c){_demitPending={id,n,c};const el=document.getElementById('orgDemitNameEl');if(el)el.textContent=n;const m=document.getElementById('orgDemitModal');if(m)m.style.display='flex';}
-function _confirmDemit(){if(!_demitPending)return;_setVagaOv(_demitPending.id,_demitPending.n,_demitPending.c);_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';_renderOrgTree();showToast('Cargo marcado como Vaga no organograma');}
+function _confirmDemit(){if(!_demitPending)return;_setVagaOvSync(_demitPending.id,_demitPending.n,_demitPending.c);_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';_renderOrgTree();showToast('Cargo marcado como Vaga no organograma');}
 function _cancelDemit(){_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';}
-function _doRevive(id){const o=_getVagaOv();if(!o[id])return;const info=o[id];_clrVagaOv(id);_renderOrgTree();showToast(`${info.n.split(' ')[0]} restaurado no organograma`);}
+function _doRevive(id){const o=_getVagaOv();if(!o[id])return;const info=o[id];_clrVagaOvSync(id);_renderOrgTree();showToast(`${info.n.split(' ')[0]} restaurado no organograma`);}
 let absCalYear = new Date().getFullYear();
 let absCalMonth = new Date().getMonth();
 let absSel1 = null;
@@ -1228,6 +1250,7 @@ async function initDb(){
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     DB = firebase.firestore();
     isAdmin = true;
+    _listenVagaOv();
   } catch(e){ DB=null; console.error('Firebase init:',e); }
 }
 
