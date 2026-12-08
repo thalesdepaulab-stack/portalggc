@@ -318,7 +318,7 @@ body{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;col
 .org-scroll{overflow:auto;padding:24px 20px 48px;min-height:200px}
 .org-scroll>.org-node-wrap{width:max-content;min-width:100%}
 .org-node-wrap{display:flex;flex-direction:column;align-items:center}
-.org-card{background:var(--surface);border:1px solid var(--border);border-top:4px solid;border-radius:8px;padding:8px 11px;min-width:145px;max-width:200px;cursor:pointer;flex-shrink:0;transition:box-shadow .15s;white-space:normal}
+.org-card{background:var(--surface);border:1px solid var(--border);border-top:4px solid;border-radius:8px;padding:8px 11px;min-width:145px;max-width:200px;cursor:pointer;flex-shrink:0;transition:box-shadow .15s;white-space:normal;position:relative}
 .org-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .org-root-card{min-width:180px;padding:10px 14px;background:var(--accent);border-color:var(--accent)!important;border-top-color:var(--accent)!important}
 .org-root-card .org-nm{color:#fff;font-size:13px}
@@ -328,6 +328,12 @@ body{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;col
 .org-ceo-card .org-cg,.org-ceo-card .org-tog{color:rgba(255,255,255,.55)}
 .org-dir-card{border-top-width:6px!important;min-width:170px;box-shadow:0 1px 6px rgba(0,0,0,.09);background:rgba(232,104,32,.06)}
 .org-mgr-card{border-top-width:4px!important;background:rgba(37,99,235,.05)}
+.org-demit-btn{position:absolute;top:3px;right:3px;background:transparent;color:#ef444480;border:1px solid #ef444430;border-radius:4px;font-size:11px;padding:0 5px;line-height:16px;cursor:pointer;opacity:0;transition:opacity .15s;z-index:5;font-weight:700}
+.org-card:hover .org-demit-btn{opacity:1}
+.org-demit-btn:hover{background:#ef44441a;color:#ef4444}
+.org-revive-btn{position:absolute;top:3px;right:3px;background:transparent;color:#10b98180;border:1px solid #10b98130;border-radius:4px;font-size:11px;padding:0 5px;line-height:16px;cursor:pointer;opacity:0;transition:opacity .15s;z-index:5;font-weight:700}
+.org-card:hover .org-revive-btn{opacity:1}
+.org-revive-btn:hover{background:#10b9811a;color:#10b981}
 .org-ghost-card{min-width:1px!important;max-width:1px!important;width:1px!important;height:1px!important;padding:0!important;border:none!important;background:transparent!important;opacity:0!important;cursor:default!important;pointer-events:none;overflow:hidden;flex-shrink:0}
 .org-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;letter-spacing:-.5px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 .org-nm{font-size:11.5px;font-weight:700;color:var(--fg);line-height:1.35;margin-bottom:2px}
@@ -1201,6 +1207,15 @@ function renderBirthdays(){
 // ── ABSENCES ──────────────────────────────────────────────────────────────
 let DB = null;
 let isAdmin = false;
+const _OVRD_KEY='portal_vaga_overrides';
+function _getVagaOv(){try{return JSON.parse(localStorage.getItem(_OVRD_KEY)||'{}')}catch(e){return {}}}
+function _setVagaOv(id,n,c){const o=_getVagaOv();o[id]={n,c};try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
+function _clrVagaOv(id){const o=_getVagaOv();delete o[id];try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
+let _demitPending=null;
+function _showDemit(id,n,c){_demitPending={id,n,c};const el=document.getElementById('orgDemitNameEl');if(el)el.textContent=n;const m=document.getElementById('orgDemitModal');if(m)m.style.display='flex';}
+function _confirmDemit(){if(!_demitPending)return;_setVagaOv(_demitPending.id,_demitPending.n,_demitPending.c);_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';_renderOrgTree();showToast('Cargo marcado como Vaga no organograma');}
+function _cancelDemit(){_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';}
+function _doRevive(id){const o=_getVagaOv();if(!o[id])return;const info=o[id];_clrVagaOv(id);_renderOrgTree();showToast(`${info.n.split(' ')[0]} restaurado no organograma`);}
 let absCalYear = new Date().getFullYear();
 let absCalMonth = new Date().getMonth();
 let absSel1 = null;
@@ -1552,6 +1567,8 @@ function _pCnt(node){let n=0;const w=x=>{if(!x.ghost&&x.n!=='Vaga')n++;if(x.ch)x
 function _orgInitials(n){const p=(n||'').trim().split(/\s+/);return p.length>=2?(p[0][0]+(p[p.length-1][0])).toUpperCase():(p[0]||'?').substring(0,2).toUpperCase();}
 let _orgSearch='';
 function _pBuild(node,d){
+  const ov=_getVagaOv();const isOv=!!ov[node.id];
+  if(isOv) node={...node,n:'Vaga'};
   const col=_OC_P[node.a]||'#6b7280';
   const hasK=!!(node.ch&&node.ch.length);
   const coll=!!_pOrgC[node.id];
@@ -1572,8 +1589,18 @@ function _pBuild(node,d){
         if(e.target.closest('[data-tog]')){_pOrgC[node.id]=!coll;_renderOrgTree();}
         else showPersonProfile(node.n);
       });
-    } else if(hasK){
-      card.onclick=()=>{_pOrgC[node.id]=!coll;_renderOrgTree();};
+      if(isAdmin&&d>0){
+        const btn=document.createElement('button');btn.className='org-demit-btn';btn.title='Marcar como Vaga';btn.textContent='−';
+        btn.addEventListener('click',e=>{e.stopPropagation();_showDemit(node.id,node.n,node.c);});
+        card.appendChild(btn);
+      }
+    } else {
+      if(hasK) card.onclick=()=>{_pOrgC[node.id]=!coll;_renderOrgTree();};
+      if(isAdmin&&isOv&&d>0){
+        const btn=document.createElement('button');btn.className='org-revive-btn';btn.title='Restaurar pessoa';btn.textContent='+';
+        btn.addEventListener('click',e=>{e.stopPropagation();_doRevive(node.id);});
+        card.appendChild(btn);
+      }
     }
   }
   wrap.appendChild(card);
@@ -2196,3 +2223,15 @@ initDb().then(()=>{
   if(document.getElementById('tab-ausencias')&&!document.getElementById('tab-ausencias').hidden) renderAbsences();
 });
 </script>
+<div id="orgDemitModal" style="display:none;position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.55);align-items:center;justify-content:center">
+  <div style="background:var(--surface);border-radius:12px;padding:24px 20px;max-width:300px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.25)">
+    <div style="font-size:15px;font-weight:700;margin-bottom:8px;color:var(--fg)">Marcar como Vaga?</div>
+    <div style="font-size:13px;color:var(--fg2);margin-bottom:4px"><strong id="orgDemitNameEl" style="color:var(--fg)"></strong> será exibido como <em>Vaga</em> no organograma.</div>
+    <div style="font-size:12px;color:var(--fg2);margin-bottom:16px">As pessoas abaixo na hierarquia permanecem no lugar.</div>
+    <div style="font-size:11px;color:var(--fg3,#aaa);margin-bottom:16px;padding:8px;background:var(--border);border-radius:6px">Esta alteração fica salva neste dispositivo. Para ser permanente, atualize o <code>_OR_BASE</code> no arquivo.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="_cancelDemit()" style="background:var(--border);border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:13px;color:var(--fg)">Cancelar</button>
+      <button onclick="_confirmDemit()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;font-size:13px;font-weight:700">Marcar Vaga</button>
+    </div>
+  </div>
+</div>
