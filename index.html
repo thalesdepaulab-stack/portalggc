@@ -1209,8 +1209,8 @@ let DB = null;
 let isAdmin = false;
 const _OVRD_KEY='portal_vaga_overrides';
 function _getVagaOv(){try{return JSON.parse(localStorage.getItem(_OVRD_KEY)||'{}')}catch(e){return {}}}
-function _setVagaOv(id,n,c){const o=_getVagaOv();o[id]={n,c};try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
-function _clrVagaOv(id){const o=_getVagaOv();delete o[id];try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
+function _setVagaOv(n,c){const o=_getVagaOv();o[n]={c};try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
+function _clrVagaOv(n){const o=_getVagaOv();delete o[n];try{localStorage.setItem(_OVRD_KEY,JSON.stringify(o))}catch(e){}}
 function _listenVagaOv(){
   if(!DB)return;
   DB.collection('ausencias').doc('_vaga_overrides').onSnapshot(snap=>{
@@ -1219,25 +1219,27 @@ function _listenVagaOv(){
     _renderOrgTree();
   },err=>console.warn('vaga_overrides listen:',err));
 }
-function _setVagaOvSync(id,n,c){
-  _setVagaOv(id,n,c);
+function _setVagaOvSync(n,c){
+  _setVagaOv(n,c);
   if(!DB)return;
+  const _p={overrides:{}};_p.overrides[n]={c};
   DB.collection('ausencias').doc('_vaga_overrides')
-    .set({overrides:{[id]:{n,c}}},{merge:true})
+    .set(_p,{merge:true})
     .catch(e=>console.warn('setVagaOv sync:',e));
 }
-function _clrVagaOvSync(id){
-  _clrVagaOv(id);
+function _clrVagaOvSync(n){
+  _clrVagaOv(n);
   if(!DB)return;
+  const _p={};_p[`overrides.${n}`]=firebase.firestore.FieldValue.delete();
   DB.collection('ausencias').doc('_vaga_overrides')
-    .update({[`overrides.${id}`]:firebase.firestore.FieldValue.delete()})
+    .update(_p)
     .catch(e=>console.warn('clrVagaOv sync:',e));
 }
 let _demitPending=null;
-function _showDemit(id,n,c){_demitPending={id,n,c};const el=document.getElementById('orgDemitNameEl');if(el)el.textContent=n;const m=document.getElementById('orgDemitModal');if(m)m.style.display='flex';}
-function _confirmDemit(){if(!_demitPending)return;_setVagaOvSync(_demitPending.id,_demitPending.n,_demitPending.c);_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';_renderOrgTree();showToast('Cargo marcado como Vaga no organograma');}
+function _showDemit(n,c){_demitPending={n,c};const el=document.getElementById('orgDemitNameEl');if(el)el.textContent=n;const m=document.getElementById('orgDemitModal');if(m)m.style.display='flex';}
+function _confirmDemit(){if(!_demitPending)return;_setVagaOvSync(_demitPending.n,_demitPending.c);_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';_renderOrgTree();showToast('Cargo marcado como Vaga no organograma');}
 function _cancelDemit(){_demitPending=null;const m=document.getElementById('orgDemitModal');if(m)m.style.display='none';}
-function _doRevive(id){const o=_getVagaOv();if(!o[id])return;const info=o[id];_clrVagaOvSync(id);_renderOrgTree();showToast(`${info.n.split(' ')[0]} restaurado no organograma`);}
+function _doRevive(n){const o=_getVagaOv();if(!o[n])return;_clrVagaOvSync(n);_renderOrgTree();showToast(`${n.split(' ')[0]} restaurado no organograma`);}
 let absCalYear = new Date().getFullYear();
 let absCalMonth = new Date().getMonth();
 let absSel1 = null;
@@ -1590,7 +1592,7 @@ function _pCnt(node){let n=0;const w=x=>{if(!x.ghost&&x.n!=='Vaga')n++;if(x.ch)x
 function _orgInitials(n){const p=(n||'').trim().split(/\s+/);return p.length>=2?(p[0][0]+(p[p.length-1][0])).toUpperCase():(p[0]||'?').substring(0,2).toUpperCase();}
 let _orgSearch='';
 function _pBuild(node,d){
-  const ov=_getVagaOv();const isOv=!!ov[node.id];
+  const ov=_getVagaOv();const isOv=!!ov[node.n];
   if(isOv) node={...node,n:'Vaga'};
   const col=_OC_P[node.a]||'#6b7280';
   const hasK=!!(node.ch&&node.ch.length);
@@ -1614,14 +1616,14 @@ function _pBuild(node,d){
       });
       if(isAdmin&&d>0){
         const btn=document.createElement('button');btn.className='org-demit-btn';btn.title='Marcar como Vaga';btn.textContent='−';
-        btn.addEventListener('click',e=>{e.stopPropagation();_showDemit(node.id,node.n,node.c);});
+        btn.addEventListener('click',e=>{e.stopPropagation();_showDemit(node.n,node.c);});
         card.appendChild(btn);
       }
     } else {
       if(hasK) card.onclick=()=>{_pOrgC[node.id]=!coll;_renderOrgTree();};
       if(isAdmin&&isOv&&d>0){
         const btn=document.createElement('button');btn.className='org-revive-btn';btn.title='Restaurar pessoa';btn.textContent='+';
-        btn.addEventListener('click',e=>{e.stopPropagation();_doRevive(node.id);});
+        btn.addEventListener('click',e=>{e.stopPropagation();_doRevive(node.n);});
         card.appendChild(btn);
       }
     }
