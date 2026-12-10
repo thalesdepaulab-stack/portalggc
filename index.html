@@ -1271,7 +1271,7 @@ async function initDb(){
     const FIREBASE_CONFIG={apiKey:"AIzaSyDgEivknO4yo9NTPQ0dP5WAX7t2J2V02J4",authDomain:"portal-ggc.firebaseapp.com",projectId:"portal-ggc",storageBucket:"portal-ggc.firebasestorage.app",messagingSenderId:"1096946131047",appId:"1:1096946131047:web:e652de469160835f9274c2"};
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     DB = firebase.firestore();
-    firebase.auth().signInAnonymously().catch(function(e){console.warn('anon auth:',e.message);});
+    window._authReady=firebase.auth().signInAnonymously().catch(function(e){console.warn('anon auth:',e.message);});
     isAdmin = true;
     _listenVagaOv();
   } catch(e){ DB=null; console.error('Firebase init:',e); }
@@ -2301,14 +2301,15 @@ initDb().then(()=>{
   window._initComunicadosListener=function(){
     var db=window.DB;
     if(!db)return;
-    db.collection('ausencias').where('_tipo','==','comunicado').where('status','==','publicado').orderBy('criadoEm','desc').onSnapshot(function(snap){
-      _comCache=[];
-      snap.forEach(function(d){_comCache.push(Object.assign({id:d.id},d.data()));});
-      _comLoaded=true;
-      _updateBadge();
-      /* re-renderizar se a aba estiver aberta */
-      if(document.getElementById('tab-comunicados')&&!document.getElementById('tab-comunicados').hidden)_doRender();
-    },function(){});
+    (window._authReady||Promise.resolve()).then(function(){
+      db.collection('ausencias').where('_tipo','==','comunicado').where('status','==','publicado').orderBy('criadoEm','desc').onSnapshot(function(snap){
+        _comCache=[];
+        snap.forEach(function(d){_comCache.push(Object.assign({id:d.id},d.data()));});
+        _comLoaded=true;
+        _updateBadge();
+        if(document.getElementById('tab-comunicados')&&!document.getElementById('tab-comunicados').hidden)_doRender();
+      },function(){});
+    });
   };
 
   /* contar novos (criados após _comLastSeen) */
