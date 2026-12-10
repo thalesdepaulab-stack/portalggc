@@ -786,6 +786,7 @@ body{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;col
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
 const TODAY = new Date();
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -1491,6 +1492,27 @@ async function submitAbsence(){
     };
     if(isPartial&&startTime&&endTime){rec.startTime=startTime;rec.endTime=endTime;rec.totalHours=totalHours;}
     await DB.collection('ausencias').doc(id).set(rec);
+    try{
+      const fmtD=d=>{const dt=new Date(d+' 00:00');return`${p2(dt.getDate())}/${p2(dt.getMonth()+1)}/${dt.getFullYear()}`;};
+      const absTypeLbl=(ABS_TYPES[rec.type]||{label:rec.type}).label;
+      const absDays=String(Math.round((new Date(e)-new Date(s))/86400000)+1);
+      const isPartialEmail=rec.startTime&&rec.endTime;
+      const hoursInfo=isPartialEmail?`${rec.startTime}–${rec.endTime} (${rec.totalHours||''})`:absDays+' dia(s)';
+      emailjs.send('service_88o4a8m','template_y1o1yri',{
+        to_email:'ggc@grupoimpettus.com.br',
+        name:ME.name,
+        email:generateEmail(ME.name),
+        to_name:'GGC',
+        employee_name:ME.name,
+        employee_dept:ME.dept||'',
+        absence_type:absTypeLbl,
+        start_date:fmtD(s),
+        end_date:fmtD(e),
+        days:absDays,
+        reason:rec.reason||'—',
+        hours_info:hoursInfo
+      },'VjJ7VOk26XZyaplfG');
+    }catch(_){}
     absSel1=null; absSel2=null;
     const panel=document.getElementById('abs-sel-panel');if(panel)panel.hidden=true;
     const ri=document.getElementById('abs-reason');if(ri)ri.value='';
