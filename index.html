@@ -2302,9 +2302,10 @@ initDb().then(()=>{
     var db=window.DB;
     if(!db)return;
     (window._authReady||Promise.resolve()).then(function(){
-      db.collection('ausencias').where('_tipo','==','comunicado').where('status','==','publicado').orderBy('criadoEm','desc').onSnapshot(function(snap){
+      db.collection('ausencias').where('_tipo','==','comunicado').onSnapshot(function(snap){
         _comCache=[];
-        snap.forEach(function(d){_comCache.push(Object.assign({id:d.id},d.data()));});
+        snap.forEach(function(d){var o=Object.assign({id:d.id},d.data());if(o.status==='publicado')_comCache.push(o);});
+        _comCache.sort(function(a,b){var ta=a.criadoEm&&a.criadoEm.toMillis?a.criadoEm.toMillis():0;var tb=b.criadoEm&&b.criadoEm.toMillis?b.criadoEm.toMillis():0;return tb-ta;});
         _comLoaded=true;
         _updateBadge();
         if(document.getElementById('tab-comunicados')&&!document.getElementById('tab-comunicados').hidden)_doRender();
