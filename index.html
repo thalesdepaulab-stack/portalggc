@@ -708,14 +708,9 @@ body{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;col
 
     <!-- Tab: Meu Perfil -->
     <div class="tab-panel" id="tab-meu-perfil" hidden>
-      <div class="sub-tab-bar">
-        <button class="prf-sub-btn active" data-sub="visao">Visão Geral</button>
-        <button class="prf-sub-btn" data-sub="detalhes">Detalhes</button>
-        <button class="prf-sub-btn" data-sub="contratos">Contratos</button>
-      </div>
       <div class="prf-sub-panel active" id="prf-sub-visao"></div>
-      <div class="prf-sub-panel" id="prf-sub-detalhes"></div>
-      <div class="prf-sub-panel" id="prf-sub-contratos"></div>
+      <div class="prf-sub-panel" id="prf-sub-detalhes" hidden></div>
+      <div class="prf-sub-panel" id="prf-sub-contratos" hidden></div>
     </div>
 
     <!-- Tab: Documentos -->
@@ -2147,7 +2142,6 @@ function setupModal(){
     if(!sel.value) return;
     saveProfile(sel.value); modal.hidden=true;
     document.getElementById('tab-btn-meu-perfil').hidden=false;
-    document.getElementById('tab-btn-documentos').hidden=false;
     document.getElementById('sb-sep-me').hidden=false;
     renderHeader(); renderBirthdays(); renderCalendar(); renderAbsences();
     renderMinhaEquipe(); renderOrganograma(); renderInicio(); renderMeuPerfil();
@@ -2250,7 +2244,7 @@ document.getElementById('cal-next').addEventListener('click',()=>{ calM++; if(ca
 
 // ── INIT ──────────────────────────────────────────────────────────────────
 loadProfile();
-if(ME){ document.getElementById('tab-btn-meu-perfil').hidden=false; document.getElementById('tab-btn-documentos').hidden=false; document.getElementById('sb-sep-me').hidden=false; }
+if(ME){ document.getElementById('tab-btn-meu-perfil').hidden=false; document.getElementById('sb-sep-me').hidden=false; }
 // Mobile hamburger
 document.getElementById('topbar-ham').addEventListener('click',()=>{document.getElementById('sidebar').classList.toggle('open');document.getElementById('sb-overlay').classList.toggle('open');});
 document.getElementById('sb-overlay').addEventListener('click',()=>{document.getElementById('sidebar').classList.remove('open');document.getElementById('sb-overlay').classList.remove('open');});
