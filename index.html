@@ -2394,6 +2394,11 @@ initDb().then(()=>{
       '</div>';
     }).join('');
   }
+
+  /* chamar listener agora se DB já estiver pronto (microtask do initDb rodou antes) */
+  if(window.DB){
+    window._initComunicadosListener();
+  }
 })();
 </script>
 <div id="orgDemitModal" style="display:none;position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.55);align-items:center;justify-content:center">
