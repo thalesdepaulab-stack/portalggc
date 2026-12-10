@@ -2346,9 +2346,14 @@ initDb().then(()=>{
       var mediaHtml='';
       if(d.midias&&d.midias.length){
         mediaHtml='<div class="com-p-media">'+d.midias.map(function(m){
-          return m.tipo==='video'
-            ?'<video src="'+m.url+'" controls></video>'
-            :'<img src="'+m.url+'" alt="imagem do comunicado" onclick="this.requestFullscreen&&this.requestFullscreen()">';
+          if(m.tipo==='video'){
+            /* link externo: embed iframe para YouTube, tag video para outros */
+            var ytId=m.url&&m.url.match(/(?:youtu\.be\/|v=)([\w-]{11})/);
+            if(ytId)return '<iframe width="320" height="180" src="https://www.youtube.com/embed/'+ytId[1]+'" frameborder="0" allowfullscreen style="border-radius:10px;max-width:100%"></iframe>';
+            return '<a href="'+m.url+'" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--accent);text-decoration:none">🎬 Ver vídeo</a>';
+          }
+          var src=m.base64||m.url||'';
+          return '<img src="'+src+'" alt="imagem do comunicado" onclick="this.requestFullscreen&&this.requestFullscreen()">';
         }).join('')+'</div>';
       }
       return '<div class="com-p-card">'+
