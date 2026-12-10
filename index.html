@@ -1971,25 +1971,47 @@ function renderInicio(){
 
   const badgeLabels={important:'Importante',info:'Informativo',celebration:'Celebração'};
 
-  const comsHtml=COMUNICADOS.length===0
+  /* usar comunicados do Firestore se já carregados, senão usa estáticos */
+  const _fsComCache=window._comCache&&window._comCache.length>0?window._comCache:null;
+  const _activeComs=_fsComCache||COMUNICADOS;
+  const _isFirestore=!!_fsComCache;
+
+  function _formatComDate(com){
+    if(_isFirestore){
+      if(com.criadoEm&&com.criadoEm.toDate){
+        var d=com.criadoEm.toDate();
+        return d.getDate().toString().padStart(2,'0')+'/'+(d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getFullYear();
+      }
+      return '';
+    }
+    return com.date||'';
+  }
+  function _getComTitle(com){return _isFirestore?(com.titulo||''):(com.title||'');}
+  function _getComBody(com){return _isFirestore?(com.corpo||''):(com.body||'');}
+  function _getComType(com){return _isFirestore?'info':(com.type||'info');}
+  function _getComAuthor(com){return _isFirestore?'GGC+':'Área de Gente e Gestão';}
+
+  const comsHtml=_activeComs.length===0
     ?'<div class="inicio-no-events">Nenhum comunicado no momento.</div>'
-    :COMUNICADOS.map(com=>{
-      const authorPhoto=_PHOTOS[com.author]||null;
-      const authorInitials=com.author.split(' ').slice(0,2).map(w=>w[0]).join('');
-      const authorColor=_OC_P['gcg'];
+    :_activeComs.map(com=>{
+      const author=_getComAuthor(com);
+      const authorPhoto=_PHOTOS[author]||null;
+      const authorInitials=author.split(' ').slice(0,2).map(w=>w[0]).join('');
+      const authorColor=_OC_P['gcg']||'#6366f1';
       const avAuthor=authorPhoto
-        ?`<img src="${authorPhoto}" alt="${com.author}">`
+        ?`<img src="${authorPhoto}" alt="${author}">`
         :authorInitials;
+      const tipo=_getComType(com);
       return `<div class="com-card">
         <div class="com-card-top">
-          <div class="com-card-title">${com.title}</div>
-          <span class="com-card-badge ${com.type}">${badgeLabels[com.type]||com.type}</span>
+          <div class="com-card-title">${_getComTitle(com)}</div>
+          <span class="com-card-badge ${tipo}">${badgeLabels[tipo]||tipo}</span>
         </div>
-        <div class="com-card-body">${com.body}</div>
+        <div class="com-card-body">${_getComBody(com)}</div>
         <div class="com-card-meta">
           <div class="com-av" style="background:${authorColor}">${avAuthor}</div>
-          <span>${com.author.split(' ').slice(0,2).join(' ')}</span>
-          <span style="margin-left:auto">${com.date}</span>
+          <span>${author.split(' ').slice(0,2).join(' ')}</span>
+          <span style="margin-left:auto">${_formatComDate(com)}</span>
         </div>
       </div>`;
     }).join('');
@@ -2292,7 +2314,8 @@ initDb().then(()=>{
 <!-- ── COMUNICADOS PORTAL JS ── -->
 <script>
 (function(){
-  var _comCache=[];
+  window._comCache=[];
+  var _comCache=window._comCache;
   var _comLoaded=false;
   var _comLastSeen=0;
   try{_comLastSeen=parseInt(localStorage.getItem('_com_last_seen')||'0');}catch(e){}
@@ -2303,12 +2326,15 @@ initDb().then(()=>{
     if(!db)return;
     (window._authReady||Promise.resolve()).then(function(){
       db.collection('ausencias').where('_tipo','==','comunicado').onSnapshot(function(snap){
-        _comCache=[];
+        window._comCache=[];_comCache=window._comCache;
         snap.forEach(function(d){var o=Object.assign({id:d.id},d.data());if(o.status==='publicado')_comCache.push(o);});
         _comCache.sort(function(a,b){var ta=a.criadoEm&&a.criadoEm.toMillis?a.criadoEm.toMillis():0;var tb=b.criadoEm&&b.criadoEm.toMillis?b.criadoEm.toMillis():0;return tb-ta;});
         _comLoaded=true;
         _updateBadge();
         if(document.getElementById('tab-comunicados')&&!document.getElementById('tab-comunicados').hidden)_doRender();
+        /* re-renderizar início se estiver ativo */
+        var tabInicio=document.getElementById('tab-inicio');
+        if(tabInicio&&!tabInicio.hidden&&typeof renderInicio==='function')renderInicio();
       },function(){});
     });
   };
