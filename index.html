@@ -2301,7 +2301,7 @@ initDb().then(()=>{
   window._initComunicadosListener=function(){
     var db=window.DB;
     if(!db)return;
-    db.collection('comunicados').where('status','==','publicado').orderBy('criadoEm','desc').onSnapshot(function(snap){
+    db.collection('ausencias').doc('__comunicados__').collection('items').where('status','==','publicado').orderBy('criadoEm','desc').onSnapshot(function(snap){
       _comCache=[];
       snap.forEach(function(d){_comCache.push(Object.assign({id:d.id},d.data()));});
       _comLoaded=true;
